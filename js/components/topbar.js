@@ -36,6 +36,7 @@ export class TopbarComponent {
         </button>
         <span class="erp-badge erp-badge-sap text-xs font-mono">PRD-SD01 • Mandante 800</span>
         <span class="topbar-context-title" id="topbar-brand-title" title="Ir para o Início">Nexus ERP Lab • SD Practice Environment</span>
+        ${currentUser?.isGuest ? '<span class="guest-demo-badge" title="Progresso temporário desta demonstração">DEMO • NÃO SALVO</span><button class="guest-create-account-btn" id="guest-create-account-btn" type="button">Criar conta</button>' : ''}
       </div>
 
       <!-- Center: Barra de Comandos / T-Codes (OK-Code) -->
@@ -161,6 +162,13 @@ export class TopbarComponent {
       logoutBtn.addEventListener('click', (e) => {
         e.preventDefault();
         this.onNavigate('LOGOUT');
+      });
+    }
+
+    const guestCreateAccount = this.container.querySelector('#guest-create-account-btn');
+    if (guestCreateAccount) {
+      guestCreateAccount.addEventListener('click', () => {
+        window.app?.startGuestRegistration?.();
       });
     }
   }

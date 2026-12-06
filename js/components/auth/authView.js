@@ -139,6 +139,11 @@ export class AuthViewComponent {
           <span>Entrar no Nexus ERP Lab</span>
         </button>
 
+        <button type="button" class="auth-btn-secondary auth-btn-guest" id="btn-guest-demo">
+          <span>Explorar demonstração</span>
+        </button>
+        <p class="auth-demo-note">Entre sem cadastro. O progresso da demonstração é temporário e não será salvo na sua conta.</p>
+
         <div class="auth-divider">
           <span>ou</span>
         </div>
@@ -247,7 +252,7 @@ export class AuthViewComponent {
         </div>
 
         <div class="auth-alert auth-alert-info" style="margin-top: 0.5rem;">
-          <span>Este simulador opera com Mock Local de Autenticação. O fluxo visual está 100% homologado e preparado para posterior integração via backend SMTP/OAuth.</span>
+          <span>A recuperação de senha usa o Firebase Authentication. Enviaremos as instruções para o e-mail cadastrado.</span>
         </div>
 
         <button type="submit" class="auth-btn-primary" id="btn-submit-forgot">
@@ -274,6 +279,20 @@ export class AuthViewComponent {
 
     const linkBackLogin2 = this.container.querySelector('#link-back-login-2');
     if (linkBackLogin2) linkBackLogin2.onclick = () => this.setMode('LOGIN');
+
+    const btnGuestDemo = this.container.querySelector('#btn-guest-demo');
+    if (btnGuestDemo) {
+      btnGuestDemo.onclick = async () => {
+        btnGuestDemo.disabled = true;
+        try {
+          const { user } = await authService.enterGuestMode();
+          this.onAuthSuccess(user);
+        } catch (e) {
+          this.setMessage(e.message, 'ERROR');
+          btnGuestDemo.disabled = false;
+        }
+      };
+    }
 
     // Botão de acesso rápido do Trainee Dev padrão
     const btnQuick = this.container.querySelector('#btn-quick-dev-login');

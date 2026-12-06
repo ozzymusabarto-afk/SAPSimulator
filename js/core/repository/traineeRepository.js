@@ -31,11 +31,13 @@ class TraineeRepository {
   constructor() {
     this._memoryStore = new Map();
     this._currentUserId = 'TRAINEE_01';
+    this._guestMode = false;
     this._cloudWriteChain = Promise.resolve();
   }
 
   setSessionUserId(userId) {
     this._currentUserId = userId || 'TRAINEE_01';
+    this._guestMode = this._currentUserId === 'GUEST_DEMO';
   }
 
   getCurrentUserId() {
@@ -51,6 +53,9 @@ class TraineeRepository {
 
   _getStorage() {
     try {
+      if (this._guestMode) {
+        return typeof window !== 'undefined' ? (window.sessionStorage || null) : null;
+      }
       if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
       if (typeof globalThis !== 'undefined' && globalThis.localStorage) return globalThis.localStorage;
       if (typeof localStorage !== 'undefined') return localStorage;
@@ -176,7 +181,7 @@ class TraineeRepository {
 
   _queueCloudProfileWrite(profile) {
     const userId = this.getCurrentUserId();
-    if (!firebaseConfigured || !userId || userId === 'TRAINEE_01' || userId === 'trainee_default') return;
+    if (this._guestMode || !firebaseConfigured || !userId || userId === 'TRAINEE_01' || userId === 'trainee_default') return;
 
     const snapshot = JSON.parse(JSON.stringify(profile));
     this._cloudWriteChain = this._cloudWriteChain
@@ -192,7 +197,7 @@ class TraineeRepository {
    * O cache local continua sendo usado como fallback quando o documento ainda não existe.
    */
   async hydrateProfileFromCloud(userId = this.getCurrentUserId()) {
-    if (!firebaseConfigured || !userId || userId === 'TRAINEE_01' || userId === 'trainee_default') return null;
+    if (this._guestMode || userId === 'GUEST_DEMO' || !firebaseConfigured || !userId || userId === 'TRAINEE_01' || userId === 'trainee_default') return null;
     try {
       const remote = await getDoc(doc(firestore, 'users', userId));
       const remoteProfile = remote.exists() ? remote.data()?.profile : null;
@@ -321,6 +326,16 @@ class TraineeRepository {
 
   clearActiveScenarioState() {
     this._removeItem(STORAGE_KEYS.ACTIVE_STATE);
+  }
+
+  clearGuestSession() {
+    const previousGuestMode = this._guestMode;
+    this._guestMode = true;
+    Object.values(STORAGE_KEYS).forEach(key => this._removeItem(key));
+    for (const key of [...this._memoryStore.keys()]) {
+      if (key.endsWith('_GUEST_DEMO')) this._memoryStore.delete(key);
+    }
+    this._guestMode = previousGuestMode;
   }
 
   // ==========================================

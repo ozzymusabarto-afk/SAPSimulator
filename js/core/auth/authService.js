@@ -11,8 +11,39 @@ import {
 } from 'firebase/auth';
 import { firebaseAuth, firebaseConfigured } from '../firebase/firebaseClient.js';
 import { NexusUser, UserRole, UserStatus } from './nexusUser.js';
+import { traineeRepository } from '../repository/traineeRepository.js';
 
 export const AUTH_DEV_ENV_BANNER = 'PILOTO FECHADO • AUTENTICAÇÃO FIREBASE';
+export const GUEST_SESSION_KEY = 'nexus_erp_guest_session_v1';
+
+function hasGuestSession() {
+  try {
+    return window.sessionStorage?.getItem(GUEST_SESSION_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function setGuestSession(enabled) {
+  try {
+    if (enabled) window.sessionStorage?.setItem(GUEST_SESSION_KEY, 'true');
+    else window.sessionStorage?.removeItem(GUEST_SESSION_KEY);
+  } catch {
+    // A sessão continua válida em memória quando o storage está indisponível.
+  }
+}
+
+function createGuestUser() {
+  const user = new NexusUser({
+    uid: 'GUEST_DEMO',
+    name: 'Visitante Demo',
+    email: 'guest.demo@nexus.local',
+    role: UserRole.USER,
+    status: UserStatus.ACTIVE
+  });
+  user.isGuest = true;
+  return user;
+}
 
 function firebaseUserToNexusUser(user) {
   if (!user) return null;
@@ -50,7 +81,7 @@ export class AuthService {
   _initialize() {
     if (!firebaseConfigured) return;
     this._unsubscribe = onAuthStateChanged(firebaseAuth, user => {
-      this._currentUser = firebaseUserToNexusUser(user);
+      this._currentUser = user ? firebaseUserToNexusUser(user) : (hasGuestSession() ? createGuestUser() : null);
       this._notifyListeners();
     });
   }
@@ -64,6 +95,17 @@ export class AuthService {
     this._listeners.add(callback);
     if (this._currentUser) callback(this._currentUser);
     return () => this._listeners.delete(callback);
+  }
+
+  isGuestSession() {
+    return Boolean(this._currentUser?.isGuest);
+  }
+
+  async enterGuestMode() {
+    setGuestSession(true);
+    this._currentUser = createGuestUser();
+    this._notifyListeners();
+    return { user: this._currentUser };
   }
 
   _notifyListeners() {
@@ -154,8 +196,16 @@ export class AuthService {
   }
 
   async logout() {
+    if (this.isGuestSession()) {
+      setGuestSession(false);
+      traineeRepository.clearGuestSession();
+      this._currentUser = null;
+      this._notifyListeners();
+      return;
+    }
     this._ensureConfigured();
     await signOut(firebaseAuth);
+    setGuestSession(false);
     this._currentUser = null;
     this._notifyListeners();
   }

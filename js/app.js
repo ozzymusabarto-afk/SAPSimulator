@@ -130,6 +130,13 @@ class App {
     }
   }
 
+  async startGuestRegistration() {
+    if (authService.isGuestSession()) {
+      await authService.logout();
+    }
+    this.authView.setMode('REGISTER');
+  }
+
   _hydrateProfileInBackground(user) {
     traineeRepository.hydrateProfileFromCloud(user.uid)
       .then(remoteProfile => {

@@ -312,6 +312,14 @@
   background: #e2e8f0;
 }
 
+.auth-demo-note {
+  margin: 0.55rem 0 0;
+  color: #64748b;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
 /* Botão Social Google Placeholder */
 .auth-btn-google {
   width: 100%;
