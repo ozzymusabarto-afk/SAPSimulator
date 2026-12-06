@@ -15,6 +15,8 @@ export class Mm03ViewComponent {
     this.container.className = 'mm03-view';
     this.selectedMaterialId = '';
     this.searchError = '';
+    this.showMaterialList = false;
+    this.materialQuery = '';
     this.currentScenarioId = null; // Lote D: guard de cenario
   }
 
@@ -22,6 +24,8 @@ export class Mm03ViewComponent {
     // Lote D: limpa estado ao mudar de missao
     this.selectedMaterialId = '';
     this.searchError = '';
+    this.showMaterialList = false;
+    this.materialQuery = '';
   }
 
   render() {
@@ -32,6 +36,11 @@ export class Mm03ViewComponent {
       this.currentScenarioId = activeScenarioId;
     }
     const material = this.selectedMaterialId ? db.getMaterial(this.selectedMaterialId) : null;
+    const normalizedQuery = this.materialQuery.trim().toUpperCase();
+    const materialList = db.getAllMaterials().filter(item => {
+      if (!normalizedQuery) return true;
+      return `${item.id} ${item.description}`.toUpperCase().includes(normalizedQuery);
+    });
 
     this.container.innerHTML = `
       <div class="transaction-header-bar">
@@ -59,8 +68,8 @@ export class Mm03ViewComponent {
             value="${this.selectedMaterialId || ''}"
             style="width: 150px; text-transform: uppercase;"
           />
-          <button class="btn btn-primary btn-sm" id="btn-search-material">
-            ${Icons.search} Consultar
+          <button class="btn btn-primary btn-sm" id="btn-search-material" title="Consultar o código informado ou abrir a lista de materiais">
+            ${Icons.search} Consultar / Pesquisar
           </button>
         </div>
         <div class="text-xs text-muted font-mono">
@@ -75,13 +84,42 @@ export class Mm03ViewComponent {
         </div>
       ` : ''}
 
+      ${this.showMaterialList ? `
+        <div class="erp-card" style="margin-top: 12px; padding: 12px; border: 1px solid var(--erp-blue-primary); background: #f8fbff;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px;">
+            <div>
+              <strong style="color: var(--erp-navy-900);">Selecionar material</strong>
+              <div class="text-xs text-muted" style="margin-top: 3px;">Pesquise pelo código MAT ou pelo nome do produto. ${materialList.length} resultado(s).</div>
+            </div>
+            <button class="btn btn-secondary btn-xs" id="btn-close-material-list">Fechar lista</button>
+          </div>
+          <input type="text" id="mm03-material-list-filter" class="erp-input" placeholder="Ex.: servidor, fibra, MAT-1001" value="${this.materialQuery}" style="width: 100%; margin-bottom: 9px;" autocomplete="off" />
+          <div class="erp-table-container" style="max-height: 260px; overflow-y: auto; background: #fff;">
+            <table class="erp-table">
+              <thead><tr><th>Material</th><th>Descrição</th><th>Centro</th><th>ATP</th><th></th></tr></thead>
+              <tbody>
+                ${materialList.length ? materialList.map(item => `
+                  <tr>
+                    <td class="font-mono font-bold text-primary">${item.id}</td>
+                    <td>${item.description}</td>
+                    <td class="font-mono">${item.plantId}</td>
+                    <td class="font-mono">${item.stockAvailable} ${item.baseUnit}</td>
+                    <td><button class="btn btn-primary btn-xs btn-select-material" data-material-id="${item.id}">Selecionar</button></td>
+                  </tr>
+                `).join('') : '<tr><td colspan="5" class="text-muted" style="text-align:center; padding:16px;">Nenhum material corresponde à pesquisa.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : ''}
+
       ${!material ? `
         <!-- Estado Vazio Inicial -->
         <div class="erp-card" style="text-align: center; padding: 48px 16px; background: #ffffff; margin-top: 16px; border: 1px dashed #cbd5e1; border-radius: 8px;">
           <div style="color: var(--erp-blue-primary); margin-bottom: 12px; font-size: 28px;">${Icons.package}</div>
           <h4 class="font-semibold" style="color: var(--erp-navy-900); font-size: 16px; margin-bottom: 6px;">Nenhum material carregado para exibição</h4>
           <p class="text-xs text-muted" style="max-width: 520px; margin: 0 auto; line-height: 1.5;">
-            Informe o código do material (MATNR) no campo acima e clique em <strong>Consultar</strong> (ou pressione Enter) para visualizar os dados básicos (MARA), disponibilidade física e reservada (ATP) e precificação ativa (KONP).
+          Informe o código do material (MATNR) no campo acima e clique em <strong>Consultar / Pesquisar</strong>. Se não souber o código, deixe o campo vazio e pressione <strong>Enter</strong> para abrir a lista; você poderá pesquisar pelo nome e selecionar o produto correto.
           </p>
         </div>
       ` : `
@@ -180,25 +218,13 @@ export class Mm03ViewComponent {
     const searchInput = this.container.querySelector('#mm03-material-input');
     const searchBtn = this.container.querySelector('#btn-search-material');
 
-    const executeSearch = () => {
-      const val = searchInput ? searchInput.value.trim().toUpperCase() : '';
-      if (!val) {
-        this.searchError = 'Informe o código do material (MATNR) para consulta.';
-        this.selectedMaterialId = '';
-        this.render();
-        return;
-      }
-
-      const foundMaterial = db.getMaterial(val);
-      if (!foundMaterial) {
-        this.searchError = `Material "${val}" não encontrado no cadastro do mandante 800.`;
-        this.selectedMaterialId = '';
-        this.render();
-        return;
-      }
-
+    const loadMaterial = (materialId) => {
+      const foundMaterial = db.getMaterial(materialId);
+      if (!foundMaterial) return;
       this.searchError = '';
       this.selectedMaterialId = foundMaterial.id;
+      this.showMaterialList = false;
+      this.materialQuery = '';
       this.render();
 
       const result = scenarioEngine.validateMaterialAnalysis(foundMaterial.id);
@@ -206,6 +232,30 @@ export class Mm03ViewComponent {
         this.searchError = result.mentorSpeech;
         this.render();
       }
+    };
+
+    const openMaterialList = (query = '') => {
+      this.materialQuery = query;
+      this.showMaterialList = true;
+      this.searchError = '';
+      this.render();
+      const filterInput = this.container.querySelector('#mm03-material-list-filter');
+      if (filterInput) {
+        filterInput.focus();
+        filterInput.select();
+      }
+    };
+
+    const executeSearch = () => {
+      const val = searchInput ? searchInput.value.trim().toUpperCase() : '';
+      if (!val) {
+        openMaterialList();
+        return;
+      }
+
+      const foundMaterial = db.getMaterial(val);
+      if (foundMaterial) loadMaterial(foundMaterial.id);
+      else openMaterialList(val);
     };
 
     if (searchBtn) {
@@ -220,6 +270,37 @@ export class Mm03ViewComponent {
         }
       });
     }
+
+    const listFilter = this.container.querySelector('#mm03-material-list-filter');
+    if (listFilter) {
+      listFilter.addEventListener('input', (e) => {
+        this.materialQuery = e.target.value;
+        this.render();
+        const refreshedFilter = this.container.querySelector('#mm03-material-list-filter');
+        if (refreshedFilter) {
+          refreshedFilter.focus();
+          refreshedFilter.setSelectionRange(this.materialQuery.length, this.materialQuery.length);
+        }
+      });
+      listFilter.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const firstResult = db.getAllMaterials().find(item => `${item.id} ${item.description}`.toUpperCase().includes(this.materialQuery.trim().toUpperCase()));
+          if (firstResult) loadMaterial(firstResult.id);
+        }
+      });
+    }
+
+    const closeList = this.container.querySelector('#btn-close-material-list');
+    if (closeList) closeList.addEventListener('click', () => {
+      this.showMaterialList = false;
+      this.materialQuery = '';
+      this.render();
+    });
+
+    this.container.querySelectorAll('.btn-select-material').forEach(button => {
+      button.addEventListener('click', () => loadMaterial(button.dataset.materialId));
+    });
   }
 
   getElement() {
