@@ -66,6 +66,8 @@ export const CompanyStructure = {
   // Incoterms Padrão
   incotermsList: [
     { id: 'CIF', name: 'CIF - Custo, Seguro e Frete (Por conta do vendedor)' },
+    { id: 'DAP', name: 'DAP - Entregue no Local Nomeado (Por conta do vendedor até o destino)' },
+    { id: 'FCA', name: 'FCA - Entregue ao Transportador (Local Nomeado)' },
     { id: 'FOB', name: 'FOB - Livre a Bordo (Por conta do comprador)' },
     { id: 'EXW', name: 'EXW - Na Origem (Retira no CD NexusTech)' }
   ],

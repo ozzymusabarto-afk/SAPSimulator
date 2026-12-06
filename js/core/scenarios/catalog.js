@@ -48,7 +48,7 @@ export const ScenarioCatalog = [
       { id: 'check_material', text: 'Conferir material, unidade, centro 1000 e disponibilidade antes da ordem', done: false },
       { id: 'set_org_structure', text: 'Definir Tipo de Ordem (OR), Org. Vendas (1000), Canal (10) e Setor (01)', done: false },
       { id: 'select_customer', text: 'Selecionar o cliente Varejo Eletro Brasil e informar o Nº do Pedido', done: false },
-      { id: 'fill_terms', text: 'Selecionar Condição de Pagamento Z030 e Incoterms DAP para o ship-to nomeado', done: false },
+      { id: 'fill_terms', text: 'Selecionar Condição de Pagamento Z030 e Incoterms CIF para o ship-to nomeado', done: false },
       { id: 'add_item', text: 'Adicionar a linha do Servidor Enterprise Nexus Pro X com quantidade 2', done: false },
       { id: 'save_order', text: 'Simular o cálculo de preços e gravar a Ordem de Venda no sistema', done: false }
     ],
@@ -66,8 +66,8 @@ export const ScenarioCatalog = [
       requiresMaterialAnalysis: true,
       targetNetValue: 17000.00,
       paymentTerms: 'Z030',
-      incoterms: 'DAP',
-      incotermsLocation: 'CD SP - Lapa - São Paulo/SP',
+      incoterms: 'CIF',
+      incotermsLocation: 'São Paulo - SP',
       items: [
         { materialId: 'MAT-1001', quantity: 2, discountPercent: 0 }
       ]

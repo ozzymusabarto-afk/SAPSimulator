@@ -735,15 +735,22 @@ class ScenarioEngine {
     }
 
     if (target.incoterms && orderData.incoterms !== target.incoterms) {
+      const incotermLabels = {
+        CIF: 'CIF — Custo, Seguro e Frete por conta do vendedor',
+        DAP: 'DAP — Entregue no Local nomeado',
+        FCA: 'FCA — Entregue ao Transportador',
+        FOB: 'FOB — Livre a Bordo',
+        EXW: 'EXW — Na Origem'
+      };
       trainee.recordAction(false, 'Tentativa de Gravação', `Incoterms incorreto: ${orderData.incoterms}`);
       return {
         isValid: false,
         fieldError: 'incoterms',
         activeTabHint: 'HEADER',
-        mentorSpeech: `Estamos quase lá! O cliente solicitou a modalidade de frete ${target.incoterms} (Custo, Seguro e Frete por nossa conta), mas no formulário está marcado ${orderData.incoterms}. Altere o Incoterms no cabeçalho e tente mais uma vez!`,
+        mentorSpeech: `Estamos quase lá! O cliente solicitou ${incotermLabels[target.incoterms] || target.incoterms}, mas no formulário está marcado ${incotermLabels[orderData.incoterms] || orderData.incoterms}. Consulte a XD03 e o chamado, ajuste o Incoterms no cabeçalho e tente mais uma vez!`,
         whatHappened: `Incoterms informado: ${orderData.incoterms}. Incoterms correto: ${target.incoterms}.`,
-        why: 'O Incoterms CIF estipula que a NexusTech é responsável pelo frete até o endereço do cliente.',
-        businessImpact: 'Marcar FOB faria o cliente ser cobrado pelo frete indevidamente na transportadora.'
+        why: 'O Incoterms deve refletir a condição comercial negociada e o ponto nomeado de transferência de responsabilidades.',
+        businessImpact: 'Um Incoterms divergente pode gerar cobrança indevida de frete, falha de expedição ou recusa no recebimento.'
       };
     }
 
