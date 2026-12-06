@@ -201,7 +201,7 @@ export class MentorDockComponent {
         <!-- Cartão do Chamado -->
         <div class="ticket-card">
           <div class="ticket-header">
-            <span class="ticket-id">${scenario.code}</span>
+            <span class="ticket-id" title="Identificador da missão para registro na planilha">${scenario.id} • ${scenario.code}</span>
             ${isChallenge ? `
               <div class="ticket-sla-timer ${slaClass}">
                 ${Icons.clock} SLA: ${Formatters.timer(remainingSeconds)}
