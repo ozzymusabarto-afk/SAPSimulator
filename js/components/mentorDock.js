@@ -19,8 +19,11 @@ export class MentorDockComponent {
     this.container = document.createElement('aside');
     this.container.className = 'mentor-dock';
 
-    // Inicia recolhido em telas compactas (notebooks <= 1280px) para preservar a área operacional
-    const isSmallScreen = typeof window !== 'undefined' && window.innerWidth <= 1280;
+    // Em notebooks o painel continua aberto: ele contém documentos e ações
+    // obrigatórias da missão, como a confirmação da PO. O modo recolhido fica
+    // reservado para telas realmente estreitas, onde o botão de expansão fica
+    // disponível na lateral.
+    const isSmallScreen = typeof window !== 'undefined' && window.innerWidth <= 768;
     this.isCollapsed = isSmallScreen;
     if (isSmallScreen) {
       this.container.classList.add('collapsed');
@@ -240,10 +243,10 @@ export class MentorDockComponent {
 
         ${doc && scenario.objectives.some(objective => ['analyze_po', 'process_demand'].includes(objective.id) && !objective.done) ? `
           <div class="mentor-required-step" role="status" aria-live="polite">
-            <div class="mentor-required-step-title">${Icons.alertTriangle} Etapa obrigatória antes da VA01</div>
-            <div class="mentor-required-step-text">Leia a PO acima, compare cliente, endereço de entrega, material, quantidade e frete. Depois clique abaixo para registrar formalmente sua conferência.</div>
+            <div class="mentor-required-step-title">${Icons.alertTriangle} Conferência obrigatória antes da VA01</div>
+            <div class="mentor-required-step-text">A PO é o documento anexado acima; não existe uma transação separada para ela neste laboratório. Compare cliente/ship-to, material, quantidade, data e condição logística. Quando terminar, use o botão abaixo para registrar a análise.</div>
             <button id="btn-confirm-po-analysis" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 9px; font-weight: 700;">
-              ${Icons.check} Registrar conferência da PO
+              ${Icons.check} Concluir conferência da PO
             </button>
           </div>
         ` : ''}
